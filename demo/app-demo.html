@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Клининг Агентство — демо</title>
+<!-- PWA: установка как мобильное приложение -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#2E7D32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+  // Регистрация service worker (офлайн + полноэкранный режим)
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  }
+</script>
+<style>
+  :root{
+    --primary:#2E7D32; --primary-dark:#1B5E20; --accent:#FFC107;
+    --bg:#f1f5f3; --card:#fff; --text:#1f2933; --muted:#6b7280;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:#0f1720; display:flex;
+       align-items:center; justify-content:center; min-height:100vh; padding:20px;}
+  /* Телефонная рамка */
+  .phone{width:390px; max-width:100%; height:780px; background:var(--bg); border-radius:38px;
+         overflow:hidden; position:relative; box-shadow:0 25px 60px rgba(0,0,0,.6);
+         border:8px solid #1b2530; display:flex; flex-direction:column;}
+  /* Splash / авторизация */
+  .screen{position:absolute; inset:0; display:flex; flex-direction:column; transition:transform .35s, opacity .35s;}
+  .screen.hide{transform:translateX(110%); opacity:0; pointer-events:none;}
+  #screen-splash{background:linear-gradient(135deg,var(--primary-dark),var(--primary)); align-items:center; justify-content:center;}
+  .splash-logo{width:96px;height:96px;background:#fff;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 10px 30px rgba(0,0,0,.25);}
+  .splash-title{color:#fff;font-size:26px;font-weight:700;margin-top:20px;}
+  .splash-sub{color:rgba(255,255,255,.85);font-size:15px;margin-top:6px;}
+  .spinner{width:38px;height:38px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;margin-top:36px;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* Авторизация */
+  .auth-card{background:#fff;border-radius:22px;margin:auto;width:86%;padding:26px;box-shadow:0 15px 40px rgba(0,0,0,.3);}
+  .auth-card .logo{width:56px;height:56px;background:var(--primary);border-radius:16px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px;}
+  .auth-card h2{text-align:center;font-size:22px;margin-bottom:18px;color:var(--text);}
+  .field{margin-bottom:12px;}
+  .field label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px;}
+  .field input{width:100%;padding:12px;border:1.5px solid #d7e0db;border-radius:10px;font-size:15px;outline:none;transition:.15s;}
+  .field input:focus{border-color:var(--primary);}
+  .btn{width:100%;background:var(--primary);color:#fff;border:none;border-radius:10px;padding:13px;font-size:16px;font-weight:600;cursor:pointer;margin-top:6px;}
+  .btn:hover{background:var(--primary-dark);}
+  .link{text-align:center;margin-top:12px;color:var(--primary);font-size:14px;cursor:pointer;}
+  .err{color:#c62828;font-size:13px;text-align:center;margin-top:8px;min-height:18px;display:none;}
+  #reg-fields{display:none;}
+  /* Главный экран */
+  #screen-app{display:flex;flex-direction:column;}
+  .appbar{background:var(--primary);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .appbar .bars{font-size:13px;}
+  .appbar h1{font-size:15px;font-weight:600;}
+  .appbar .right{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:6px;}
+  .appbar .right img,.chip{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .logout{cursor:pointer;font-size:18px;}
+  /* Вкладки */
+  .content{flex:1;overflow-y:auto;padding:12px;}
+  .tab{display:none;} .tab.active{display:block;animation:fade .25s;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;}
+  .card .ic{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0;}
+  .card .info{flex:1;}
+  .card .t{font-weight:600;color:var(--text);font-size:15px;}
+  .card .s{color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4;}
+  .card .price{font-weight:700;color:var(--primary);font-size:15px;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;margin-left:6px;}
+  .b-green{background:#e3f2e5;color:#2E7D32;} .b-blue{background:#e3f0fb;color:#1565c0;}
+  .b-orange{background:#fff3e0;color:#e65100;} .b-red{background:#fdecea;color:#c62828;} .b-gray{background:#eceff1;color:#546e7a;}
+  .switch{display:flex;align-items:center;gap:8px;}
+  .toggle{width:46px;height:26px;border-radius:20px;background:#cbd5c4;position:relative;cursor:pointer;transition:.2s;flex-shrink:0;}
+  .toggle.on{background:var(--primary);}
+  .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s;}
+  .toggle.on::after{left:23px;}
+  .rating{color:#f9a825;font-size:12px;}
+  .muted{color:var(--muted);}
+  .empty{text-align:center;color:var(--muted);padding:60px 20px;}
+  .empty .e{font-size:56px;margin-bottom:10px;}
+  /* Нижняя навигация */
+  .navbar{background:#fff;border-top:1px solid #e2e8f0;display:flex;flex-shrink:0;}
+  .navitem{flex:1;text-align:center;padding:9px 0 8px;color:var(--muted);font-size:11px;cursor:pointer;}
+  .navitem .n{font-size:21px;display:block;margin-bottom:2px;transition:.15s;}
+  .navitem.active{color:var(--primary);}
+  /* FAB */
+  .fab{position:absolute;bottom:78px;right:18px;width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;
+       display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 5px 18px rgba(46,125,50,.5);cursor:pointer;z-index:5;transition:.15s;}
+  .fab:hover{background:var(--primary-dark);}
+  /* Отчёты */
+  .metrics{display:flex;gap:10px;margin-bottom:12px;}
+  .metric{flex:1;background:#fff;border-radius:12px;padding:14px 8px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .metric .ic{font-size:22px;}
+  .metric .v{font-size:19px;font-weight:700;color:var(--text);margin-top:4px;}
+  .metric .l{font-size:11px;color:var(--muted);}
+  .statusrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f4;}
+  .statusrow:last-child{border-bottom:none;}
+  .donut{text-align:center;}
+  /* Модалка */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .modal-bg.show{display:flex;}
+  .modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:430px;padding:22px;max-height:80vh;overflow-y:auto;}
+  .modal h3{font-size:18px;margin-bottom:16px;}
+  .modal .field input{background:#f5f7f6;border-color:transparent;}
+  .modal .btn{margin-top:10px;}
+  .outline-btn{width:100%;background:#fff;color:var(--primary);border:1.5px solid var(--primary);border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;}
+  body.demo .phone{height:720px;}
+  @media(max-width:480px){ body{padding:8px;} .phone{height:96vh;border-width:4px;max-height:780px;} }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- SPLASH -->
+  <div class="screen" id="screen-splash">
+    <div class="splash-logo">🧼</div>
+    <div class="splash-title">Клининг Агентство</div>
+    <div class="splash-sub">Цифровизация процессов</div>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen" id="screen-login" style="background:linear-gradient(135deg,var(--primary-dark),var(--primary))">
+    <div class="auth-card">
+      <div class="logo">🧼</div>
+      <h2 id="auth-title">Вход</h2>
+      <div id="reg-fields">
+        <div class="field"><label>Имя</label><input id="f-name" value="Алекс Менеджеров" placeholder="Имя"></div>
+        <div class="field"><label>Email</label><input id="f-email" value="alex@agency.ru" placeholder="Email"></div>
+        <div class="field"><label>Возраст</label><input id="f-age" value="25" type="number" placeholder="Возраст"></div>
+      </div>
+      <div class="field"><label>Логин</label><input id="f-login" value="alex_manager" placeholder="Логин"></div>
+      <div class="field"><label>Пароль</label><input id="f-pass" value="Password123!" type="password" placeholder="Пароль"></div>
+      <div class="err" id="auth-err"></div>
+      <button class="btn" onclick="doAuth()" id="auth-btn">Войти</button>
+      <div class="link" onclick="toggleAuth()" id="auth-link">Нет аккаунта? Регистрация</div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="screen hide" id="screen-app">
+    <div class="appbar">
+      <span>🧼</span>
+      <h1 id="app-title">Заказы</h1>
+      <div class="right"><div class="chip">AM</div><span id="user-name" class="bars">Алекс</span><span class="logout" onclick="logout()" title="Выйти">⎋</span></div>
+    </div>
+    <div class="content">
+      <div class="tab active" id="tab-0">
+        <div id="orders-list"></div>
+      </div>
+      <div class="tab" id="tab-1"><div id="clients-list"></div></div>
+      <div class="tab" id="tab-2"><div id="staff-list"></div></div>
+      <div class="tab" id="tab-3">
+        <div class="metrics">
+          <div class="metric"><div class="ic">📋</div><div class="v" id="m-orders">0</div><div class="l">Заказы</div></div>
+          <div class="metric"><div class="ic">💰</div><div class="v" id="m-revenue">0 ₽</div><div class="l">Выручка</div></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="ic">👥</div><div class="v" id="m-clients">0</div><div class="l">Клиенты</div></div>
+          <div class="metric"><div class="ic">🧑‍🔧</div><div class="v" id="m-staff">0</div><div class="l">Клинеры</div></div>
+        </div>
+        <div class="card" style="display:block">
+          <div style="font-weight:600;margin-bottom:4px">Статусы заказов</div>
+          <div class="statusrow"><span>Выполнено</span><span class="badge b-green" id="s-done">0</span></div>
+          <div class="statusrow"><span>В работе</span><span class="badge b-orange" id="s-progress">0</span></div>
+          <div class="statusrow"><span>Новые</span><span class="badge b-gray" id="s-new">0</span></div>
+          <div class="statusrow"><span>Отменено</span><span class="badge b-red" id="s-cancel">0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" onclick="openModal()">+</div>
+    <div class="navbar">
+      <div class="navitem active" data-t="0" onclick="switchTab(0)"><span class="n">📋</span>Заказы</div>
+      <div class="navitem" data-t="1" onclick="switchTab(1)"><span class="n">👥</span>Клиенты</div>
+      <div class="navitem" data-t="2" onclick="switchTab(2)"><span class="n">🧑‍🔧</span>Сотрудники</div>
+      <div class="navitem" data-t="3" onclick="switchTab(3)"><span class="n">📊</span>Отчёты</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title">Новый заказ</h3>
+    <div class="field"><label>ID клиента</label><input id="mo-client"></div>
+    <div class="field"><label>Тип уборки</label><input id="mo-service" value="Стандартная уборка"></div>
+    <div class="field"><label>Адрес</label><input id="mo-address"></div>
+    <div class="field"><label>Цена (₽)</label><input id="mo-price" value="1500" type="number"></div>
+    <button class="btn" onclick="createOrder()">Создать заказ</button>
+  </div>
+</div>
+
+<script>
+  // ===== Демо-данные =====
+  let orders = [
+    {id:'o1', client:'ООО Ромашка', service:'Генеральная уборка', address:'Тверская, 1', price:3500, status:'DONE',
+     badge:'b-green', done:true},
+    {id:'o2', client:'Иван Петров', service:'Поддерживающая уборка', address:'Ленинский, 12', price:1500, status:'IN_PROGRESS', badge:'b-orange'},
+    {id:'o3', client:'Ресторан Прага', service:'Уборка офиса', address:'Пресненская, 5', price:4200, status:'NEW', badge:'b-gray'},
+    {id:'o4', client:'Анна Смирнова', service:'Химчистка ковров', address:'Арбат, 8', price:2900, status:'CANCELLED', badge:'b-red'},
+    {id:'o5', client:'ТЦ Молл', service:'Завершающая уборка', address:'Гагарина, 20', price:5800, status:'NEW', badge:'b-gray'},
+  ];
+  let clients = [
+    {id:'c1', name:'ООО Ромашка', phone:'+7 999 555-44-33', address:'Тверская, 1'},
+    {id:'c2', name:'Иван Петров', phone:'+7 911 222-33-44', address:'Ленинский, 12'},
+    {id:'c3', name:'Ресторан Прага', phone:'+7 903 111-22-33', address:'Пресненская, 5'},
+    {id:'c4', name:'Анна Смирнова', phone:'+7 926 777-88-99', address:'Арбат, 8'},
+  ];
+  let staff = [
+    {id:'s1', name:'Анна Уборкина', role:'Клинер', rating:4.8, avail:true},
+    {id:'s2', name:'Сергей Мойкин', role:'Клинер', rating:4.6, avail:true},
+    {id:'s3', name:'Ольга Чистова', role:'Старший клинер', rating:5.0, avail:false},
+    {id:'s4', name:'Дмитрий Глазком', role:'Водитель-доставщик', rating:4.2, avail:true},
+  ];
+
+  // ===== Локальное хранилище (данные переживают перезагрузку) =====
+  const LS_KEY='cleaning_app_state_v1';
+  function loadState(){
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(raw){ const s=JSON.parse(raw);
+        if(Array.isArray(s.orders))orders=s.orders;
+        if(Array.isArray(s.clients))clients=s.clients;
+        if(Array.isArray(s.staff))staff=s.staff;
+        if(s.user)currentUser=s.user;
+      }
+    }catch(e){}
+  }
+  function saveState(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({orders,clients,staff,user:currentUser})); }catch(e){}
+  }
+
+  let currentTab=0, currentUser='Алекс';
+  const titles=['Заказы','Клиенты','Сотрудники','Отчёты'];
+
+  // ===== Splash -> вход или сразу в приложение =====
+  loadState();
+  setTimeout(()=>{
+    document.getElementById('screen-splash').classList.add('hide');
+    const hadUser = currentUser && currentUser !== 'Алекс';
+    document.getElementById('screen-splash').style.display='none';
+    if(hadUser){
+      enterApp();
+    } else {
+      document.getElementById('screen-login').classList.remove('hide');
+    }
+  }, 1400);
+  // авторизован не сразу — показываем вход
+  document.getElementById('screen-login').classList.add('hide');
+
+  function toggleAuth(){
+    const reg=document.getElementById('reg-fields'), t=document.getElementById('auth-title'),
+          b=document.getElementById('auth-btn'), l=document.getElementById('auth-link');
+    const isReg=reg.style.display==='block';
+    reg.style.display= isReg?'none':'block';
+    t.textContent=isReg?'Вход':'Регистрация';
+    b.textContent=isReg?'Войти':'Создать аккаунт';
+    l.textContent=isReg?'Нет аккаунта? Регистрация':'Уже есть аккаунт? Войти';
+    document.getElementById('auth-err').style.display='none';
+  }
+
+  function doAuth(){
+    const login=document.getElementById('f-login').value.trim(),
+          pass=document.getElementById('f-pass').value;
+    if(!login || pass.length<6){ showErr('Логин и пароль минимум 6 символов'); return; }
+    currentUser=login;
+    saveState();
+    enterApp();
+  }
+  function showErr(m){ const e=document.getElementById('auth-err'); e.textContent=m; e.style.display='block'; }
+
+  // ===== Вход в приложение =====
+  function enterApp(){
+    document.getElementById('screen-login').style.display='none';
+    document.getElementById('screen-app').classList.remove('hide');
+    document.getElementById('user-name').textContent=currentUser.toUpperCase();
+    renderAll();
+  }
+  function logout(){ location.reload(); }
+
+  // ===== Навигация =====
+  function switchTab(i){
+    currentTab=i;
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.toggle('active',+n.dataset.t===i));
+    document.querySelectorAll('.tab').forEach((t,idx)=>t.classList.toggle('active',idx===i));
+    document.getElementById('app-title').textContent=titles[i];
+    document.getElementById('fab').style.display=(i===2)?'none':'flex';
+  }
+
+  // ===== Рендер =====
+  function statusBadge(o){ return `<span class="badge ${o.badge}">${o.status==='NEW'?'Новый':o.status==='DONE'?'Готово':o.status==='IN_PROGRESS'?'В работе':'Отменён'}</span>`; }
+  function statusColor(st){
+    if(st==='DONE')return'#2E7D32'; if(st==='IN_PROGRESS')return'#e65100';
+    if(st==='CANCELLED')return'#c62828'; return'#78909c';
+  }
+  function renderOrders(){
+    const el=document.getElementById('orders-list');
+    if(!orders.length){el.innerHTML=empty('📋','Заказов пока нет');return;}
+    el.innerHTML=orders.map(o=>`
+      <div class="card">
+        <div class="ic" style="background:${statusColor(o.status)}">🧼</div>
+        <div class="info">
+          <div class="t">${o.service} ${statusBadge(o)}</div>
+          <div class="s">${o.client} · ${o.address}<br>21.12.2026</div>
+        </div>
+        <div class="price">${o.price} ₽</div>
+      </div>`).join('');
+  }
+  function renderClients(){
+    const el=document.getElementById('clients-list');
+    if(!clients.length){el.innerHTML=empty('👥','Клиентов пока нет');return;}
+    el.innerHTML=clients.map(c=>`
+      <div class="card">
+        <div class="ic" style="background:#7b1fa2">👤</div>
+        <div class="info"><div class="t">${c.name}</div><div class="s">${c.phone}<br>${c.address}</div></div>
+      </div>`).join('');
+  }
+  function renderStaff(){
+    const el=document.getElementById('staff-list');
+    if(!staff.length){el.innerHTML=empty('🧑‍🔧','Сотрудников пока нет');return;}
+    el.innerHTML=staff.map(m=>`
+      <div class="card">
+        <div class="ic" style="background:${m.avail?'#2E7D32':'#9e9e9e'}">🧑‍🔧</div>
+        <div class="info">
+          <div class="t">${m.name}</div>
+          <div class="s">${m.role} · <span class="rating">★ ${m.rating}</span></div>
+        </div>
+        <div class="switch"><span class="muted" style="font-size:11px">${m.avail?'Доступен':'На задаче'}</span>
+          <div class="toggle ${m.avail?'on':''}" onclick="toggleStaff('${m.id}')"></div></div>
+      </div>`).join('');
+  }
+  function renderReports(){
+    const done=orders.filter(o=>o.status==='DONE').length,
+          prog=orders.filter(o=>o.status==='IN_PROGRESS').length,
+          newc=orders.filter(o=>o.status==='NEW').length,
+          canc=orders.filter(o=>o.status==='CANCELLED').length,
+          rev=orders.filter(o=>o.status==='DONE').reduce((s,o)=>s+o.price,0),
+          avail=staff.filter(m=>m.avail).length;
+    document.getElementById('m-orders').textContent=orders.length;
+    document.getElementById('m-revenue').textContent=rev.toLocaleString('ru-RU')+' ₽';
+    document.getElementById('m-clients').textContent=clients.length;
+    document.getElementById('m-staff').textContent=avail+'/'+staff.length;
+    document.getElementById('s-done').textContent=done;
+    document.getElementById('s-progress').textContent=prog;
+    document.getElementById('s-new').textContent=newc;
+    document.getElementById('s-cancel').textContent=canc;
+  }
+  function empty(ic,t){return `<div class="empty"><div class="e">${ic}</div>${t}</div>`;}
+  function renderAll(){ renderOrders();renderClients();renderStaff();renderReports(); }
+
+  // ===== Действия =====
+  function toggleStaff(id){
+    const m=staff.find(x=>x.id===id); m.avail=!m.avail; renderStaff();renderReports(); saveState();
+  }
+  function openModal(){
+    document.getElementById('mo-client').value=clients[0]?clients[0].name:'';
+    document.getElementById('modal').classList.add('show');
+  }
+  function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+  function createOrder(){
+    const client=document.getElementById('mo-client').value.trim(),
+          service=document.getElementById('mo-service').value.trim(),
+          address=document.getElementById('mo-address').value.trim(),
+          price=parseInt(document.getElementById('mo-price').value)||0;
+    if(!client||!service||!address){alert('Заполните поля');return;}
+    orders.unshift({id:'o'+Date.now(),client,service,address,price,status:'NEW',badge:'b-gray'});
+    closeModal(); renderOrders(); renderReports(); saveState();
+  }
+
+  // скрыть FAB на вкладке сотрудников изначально не нужно
+</script>
+</body>
+</html>

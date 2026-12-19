@@ -1,0 +1,18 @@
+# Зависимости и артефакты сборки
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+pubspec.lock
+
+# Идеи и редакторы
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# Окружение и секреты (общий .env для локальной разработки пушим, но личные ключи нет)
+.env.*
+!.env.example

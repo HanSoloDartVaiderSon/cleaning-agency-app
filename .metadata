@@ -1,0 +1,32 @@
+# This file tracks properties of this Flutter project.
+# Used by Flutter tool to assess capabilities and perform upgrades.
+version:
+  revision: "3.22.0"
+  channel: "stable"
+
+project_type: app
+
+# Tracks metadata for the flutter migrate command.
+migration:
+  platforms:
+    - platform: root
+      create_revision: 3.22.0
+      base_revision: 3.22.0
+    - platform: android
+      create_revision: 3.22.0
+      base_revision: 3.22.0
+
+  # User provided section
+
+  # List of Local JARs (eg. IJ remote repositories)
+  # Each Local JAR must have a unique path and be on the same level as the project root
+  # Set `- enabled: true` to enable it
+  # Paths must be relative to the project root.
+  enabled: false
+
+  # Entries in this list will be ignored
+  ignored_entries: []
+
+  # A list of locally on-disk dependency packages that should be upgraded
+  # during the migrate command
+  packages_to_update: []
