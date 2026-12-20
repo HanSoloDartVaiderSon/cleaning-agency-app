@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_theme.dart';
-import '../presentation/providers/auth_provider.dart';
-import '../presentation/screens/login_screen.dart';
+import '../../core/theme/app_theme.dart';
+import '../providers/auth_provider.dart';
+import 'login_screen.dart';
 
 /// Экран-заглушка при старте: проверяет сохранённую сессию
 /// и направляет на вход или главный экран.

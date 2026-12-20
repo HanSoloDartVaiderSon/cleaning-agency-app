@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_theme.dart';
-import '../data/repositories/client_repository.dart';
-import '../data/repositories/order_repository.dart';
-import '../data/repositories/staff_repository.dart';
-import '../presentation/providers/auth_provider.dart';
-import '../presentation/widgets/clients_tab.dart';
-import '../presentation/widgets/orders_tab.dart';
-import '../presentation/widgets/staff_tab.dart';
-import '../presentation/widgets/reports_tab.dart';
+import '../../core/theme/app_theme.dart';
+import '../../data/repositories/client_repository.dart';
+import '../../data/repositories/order_repository.dart';
+import '../../data/repositories/staff_repository.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/clients_tab.dart';
+import '../widgets/orders_tab.dart';
+import '../widgets/staff_tab.dart';
+import '../widgets/reports_tab.dart';
 
 /// Главный экран с нижней навигацией.
 class HomeScreen extends StatefulWidget {
