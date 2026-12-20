@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_config.dart';
-import 'auth_storage.dart';
+import '../local/auth_storage.dart';
 
 /// Единая точка доступа к REST API.
 ///

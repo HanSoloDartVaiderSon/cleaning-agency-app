@@ -28,7 +28,6 @@ class ReportsTab extends StatefulWidget {
 }
 
 class _ReportsTabState extends State<ReportsTab> {
-  final _results = <Future<dynamic>>[];
   List<Order> _orders = [];
   List<Client> _clients = [];
   List<StaffMember> _staff = [];
