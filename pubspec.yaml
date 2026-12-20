@@ -19,9 +19,6 @@ dependencies:
   # Локальное хранение токена доступа
   shared_preferences: ^2.2.3
 
-  # Валидация форм (пароль, email, логин)
-  validators: ^0.1.0
-
   # Иконки
   cupertino_icons: ^1.0.6
 

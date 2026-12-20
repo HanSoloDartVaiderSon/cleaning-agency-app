@@ -21,7 +21,10 @@ jobs:
       # Генерирует отсутствующий android/ проект (включая gradle-wrapper),
       # не перезаписывая lib/main.dart и pubspec.yaml
       - name: Scaffold android (if missing)
-        run: flutter create --platforms=android --org com.agencia --project-name cleaning_app .
+        run: |
+          flutter create --platforms=android --org com.agencia --project-name cleaning_app .
+          # Удаляем сгенерированный дефолтный виджет-тест (ссылается на MyApp)
+          rm -f test/widget_test.dart
 
       - name: Install dependencies
         run: flutter pub get
